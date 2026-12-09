@@ -1,3 +1,4 @@
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 25
 #include <dt-bindings/zmk/mouse.h>
 #include <input/processors.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -6,11 +7,9 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/zmk/rgb.h>
-
 //roll 
 
-#define ZMK_POINTING_DEFAULT_MOVE_VAL 1000 // 600
-#define ZMK_POINTING_DEFAULT_SCRL_VAL 12   // 10
+
 
 &lt {
     tapping-term-ms = <200>;
@@ -18,21 +17,13 @@
     quick-tap-ms = <150>;
 };
 
-&mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
-
-&msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
-
 &msc {
     acceleration-exponent = <0>;      // 0
-    time-to-max-speed-ms = <100>;       // 300
+    time-to-max-speed-ms = <30>;       // 300
     delay-ms = <0>;                   // 0
 };
 
-&mmv {
-    time-to-max-speed-ms = <300>;
-    acceleration-exponent = <1>;
-    trigger-period-ms = <16>;
-};
+
 
 / {
     macros {
@@ -61,14 +52,14 @@
         };
     };
 
-    // 上下滚动编码器行为
+     // 上下滚动编码器行为
 
     scroll_vertical_encoder: scroll_vertical_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
 
-        tap-ms = <100>;
+        tap-ms = <64>;
     };
 
     // 左右滚动编码器行为
@@ -78,7 +69,7 @@
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_LEFT>, <&msc SCRL_RIGHT>;
 
-        tap-ms = <100>;
+        tap-ms = <64>;
     };
 
     behaviors {
@@ -95,13 +86,15 @@
                               &kp LCTRL  &mkp MB1  &mkp MB2    &kp LGUI  &kp SPACE  &kp ENTER
             >;
 
-            sensor-bindings =
-                <&scroll_vertical_encoder>,
-                // 编码器1：上下滚动,
-                <&scroll_horizontal_encoder>;
-  // 编码器2：左右滚动            
-            //ec11-VOL：sensor-bindings = <&inc_dec_kp PG_UP PG_DN &inc_dec_kp C_VOL_UP C_VOL_DN>;
+        sensor-bindings = <&scroll_vertical_encoder &scroll_vertical_encoder>;
+                //&inc_dec_kp A B>;
+                //<&scroll_vertical_encoder>,
+                // 编码器1：上下滚动,,
+               //<&scroll_horizontal_encoder>;
+
+            // 编码器2：左右滚动
         };
+
 
         layer_1 {
             bindings = <
@@ -111,12 +104,15 @@
                            &kp LALT  &mkp MB1  &mkp MB2    &none      &bt BT_CLR      &bt BT_NXT
             >;
 
-            sensor-bindings =
-                <&scroll_horizontal_encoder>,
-                // 编码器1：左右滚动    ,
-                <&scroll_vertical_encoder>;
-  // 编码器2：上下滚动
+           sensor-bindings = <&scroll_vertical_encoder &scroll_vertical_encoder>;
+                //&inc_dec_kp A B>;
+                //<&scroll_vertical_encoder>,
+                // 编码器1：上下滚动,,
+               //<&scroll_horizontal_encoder>;
+
+            // 编码器2：左右滚动
         };
+
 
         layer_2 {
             bindings = <
