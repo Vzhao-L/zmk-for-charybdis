@@ -131,6 +131,20 @@
 		triggers-per-rotation = <12>;
     };
 };
+&physical_layout_0{
+
+	transform = <&default_transform>;
+	kscan = <&kscan0>;
+
+};
+
+zephyr_udc0: &usbd { 
+    compatible = "nordic,nrf-usbd"; 
+    status = "okay"; 
+
+};
+
+
 
 //RGB bus
 
