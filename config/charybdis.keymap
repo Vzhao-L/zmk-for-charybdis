@@ -1,4 +1,6 @@
-#define ZMK_POINTING_DEFAULT_SCRL_VAL 25
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 1000
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 12
+
 #include <dt-bindings/zmk/mouse.h>
 #include <input/processors.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -7,9 +9,13 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/zmk/rgb.h>
-//roll 
 
-
+/* Capas */
+#define BASE   0
+#define SYMB   1   /* Botón 2 Izq (Símbolos + Clics Y/U + Scroll Horizontal) */
+#define NUMP   2   /* Botón 1 Izq (Números + Flechas + Rueda de Volumen) */
+#define TUNE   3   /* Botón 1 + 2 Izq (F1-F12, Multimedia, BT, RGB, Windows) */
+#define GAMING 4   /* Botón 2 Der (Toggle) */
 
 &lt {
     tapping-term-ms = <200>;
@@ -17,235 +23,115 @@
     quick-tap-ms = <150>;
 };
 
-&msc {
-    acceleration-exponent = <0>;      // 0
-    time-to-max-speed-ms = <30>;       // 300
-    delay-ms = <0>;                   // 0
+&mt {
+    tapping-term-ms = <125>;
+    flavor = "balanced";
 };
 
+&mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
+&msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
 
+&msc {
+    acceleration-exponent = <0>;
+    time-to-max-speed-ms = <100>;
+    delay-ms = <0>;
+};
+
+&mmv {
+    time-to-max-speed-ms = <300>;
+    acceleration-exponent = <1>;
+    trigger-period-ms = <16>;
+};
 
 / {
-    macros {
-        To1_macro: To1_macro {
-            compatible = "zmk,behavior-macro";
-            label = "To1_macro";
-            #binding-cells = <0>;
-            bindings = <&rgb_ug RGB_EFF &rgb_ug RGB_COLOR_HSB(128,100,50) &to 1>;
-        };
-
-        To0_macro: To0_macro {
-            compatible = "zmk,behavior-macro";
-            label = "To0_macro";
-            #binding-cells = <0>;
-            bindings = <&rgb_ug RGB_EFR &to 0>;
-        };
-
-        To2_macro: To2_macro {
-            compatible = "zmk,behavior-macro";
-            label = "To2_macro";
-            #binding-cells = <0>;
-            bindings =
-                <&to 0>,
-                <&macro_wait_time 30>,
-                <&rgb_ug RGB_COLOR_HSB(250,100,50)>;
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+        tri_layer {
+            if-layers = <SYMB NUMP>;
+            then-layer = <TUNE>;
         };
     };
-
-     // 上下滚动编码器行为
 
     scroll_vertical_encoder: scroll_vertical_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
-
-        tap-ms = <64>;
+        tap-ms = <100>;
     };
-
-    // 左右滚动编码器行为
 
     scroll_horizontal_encoder: scroll_horizontal_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_LEFT>, <&msc SCRL_RIGHT>;
-
-        tap-ms = <64>;
+        tap-ms = <100>;
     };
 
-    behaviors {
+    volume_encoder: volume_encoder {
+        compatible = "zmk,behavior-sensor-rotate";
+        #sensor-binding-cells = <0>;
+        bindings = <&kp C_VOL_UP>, <&kp C_VOL_DN>;
+        tap-ms = <100>;
     };
 
     keymap {
         compatible = "zmk,keymap";
 
+        /* 0: BASE
+         * Pulgar Izq (izq -> der): [Capa 2: NUMP] [Capa 1: SYMB] [SPACE]
+         * Pulgar Der:              [Clic Rueda: MCLK] [ENTER] [Toggle GAMING]
+         */
         layer_0 {
             bindings = <
-&kp ESC         &kp Q  &kp W  &kp E      &kp R     &kp T       &kp Y     &kp U      &kp I      &kp O    &kp P     &kp BSPC
-&kp CAPS        &kp A  &kp S  &kp D      &kp F     &kp G       &kp H     &kp J      &kp K      &kp L    &kp SEMI  &kp APOS
-&kp LEFT_SHIFT  &kp Z  &kp X  &kp C      &kp V     &kp B       &kp N     &kp M      &kp COMMA  &kp DOT  &kp FSLH  &mo 1
-                              &kp LCTRL  &mkp MB1  &mkp MB2    &kp LGUI  &kp SPACE  &kp ENTER
+&kp ESC       &kp Q  &kp W  &kp E     &kp R     &kp T        &kp Y      &kp U      &kp I      &kp O    &kp P     &kp BSPC
+&mt LSHFT TAB &kp A  &kp S  &kp D     &kp F     &kp G        &kp H      &kp J      &kp K      &kp L    &kp RBKT  &kp RSHFT
+&kp LCTRL     &kp Z  &kp X  &kp C     &kp V     &kp B        &kp N      &kp M      &kp COMMA  &kp DOT  &kp FSLH  &kp MINUS
+                            &mo NUMP  &mo SYMB  &kp SPACE    &mkp MCLK  &kp ENTER  &tog GAMING
             >;
-
-        sensor-bindings = <&scroll_vertical_encoder &scroll_vertical_encoder>;
-                //&inc_dec_kp A B>;
-                //<&scroll_vertical_encoder>,
-                // 编码器1：上下滚动,,
-               //<&scroll_horizontal_encoder>;
-
-            // 编码器2：左右滚动
+            sensor-bindings = <&scroll_vertical_encoder>, <&scroll_horizontal_encoder>;
         };
 
-
+        /* 1: SYMB (Botón 2 Izq: Símbolos LatAm + Clics en Y/U + HOME en H + Scroll Horizontal) */
         layer_1 {
             bindings = <
-&kp F1     &kp F2  &kp F3  &kp F4    &kp F5    &kp F6      &kp F7     &kp F8          &kp F9          &kp F10          &kp F11        &kp F12
-&kp TAB    &kp N1  &kp N2  &kp N3    &kp N4    &kp N5      &kp LBKT   &kp RBKT        &kp LEFT_BRACE  &kp RIGHT_BRACE  &kp BACKSLASH  &kp PIPE
-&kp LSHFT  &kp N6  &kp N7  &kp N8    &kp N9    &kp N0      &kp MINUS  &kp UNDERSCORE  &kp EQUAL       &kp PLUS         &kp GRAVE      &kp TILDE
-                           &kp LALT  &mkp MB1  &mkp MB2    &none      &bt BT_CLR      &bt BT_NXT
+&kp DEL      &kp LS(N1)    &kp LS(EQUAL) &kp LS(N3)  &kp LS(N4)      &kp LS(N5)         &mkp RCLK  &mkp LCLK  &kp UP       &kp END      &kp LS(N0)   &kp BSPC
+&kp SQT      &kp BSLH      &kp LS(SQT)   &kp LS(BSLH)&kp LS(N8)      &kp LS(N9)         &kp HOME   &kp LEFT   &kp DOWN     &kp RIGHT    &kp RA(MINUS)&kp LS(N7)
+&kp GRAVE    &kp LS(N6)    &kp EQUAL     &kp LS(MINUS) &kp NON_US_BSLH &kp LS(NON_US_BSLH) &kp PSCRN &kp LBKT &kp RA(BSLH) &kp RA(GRAVE)&kp RA(RBKT) &kp LS(GRAVE)
+                                         &kp LALT    &trans          &kp SPACE          &mkp MCLK  &kp ENTER  &kp RALT
             >;
-
-           sensor-bindings = <&scroll_vertical_encoder &scroll_vertical_encoder>;
-                //&inc_dec_kp A B>;
-                //<&scroll_vertical_encoder>,
-                // 编码器1：上下滚动,,
-               //<&scroll_horizontal_encoder>;
-
-            // 编码器2：左右滚动
+            sensor-bindings = <&scroll_horizontal_encoder>, <&scroll_vertical_encoder>;
         };
 
-
+        /* 2: NUMP (Botón 1 Izq: Números + Flechas + Rueda de Volumen) */
         layer_2 {
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
+&kp FSLH      &kp RBKT     &kp N1  &kp N2  &kp N3  &kp COMMA    &kp LS(NON_US_BSLH) &kp HOME   &kp UP     &kp END    &none  &kp BSPC
+&kp LS(N7)    &kp LS(RBKT) &kp N4  &kp N5  &kp N6  &kp DOT      &kp NON_US_BSLH     &kp LEFT   &kp DOWN   &kp RIGHT  &none  &none
+&kp RA(SQT)   &kp LS(N0)   &kp N7  &kp N8  &kp N9  &kp N0       &none               &kp LS(N8) &kp LS(N9) &none      &none  &none
+                                   &trans  &trans  &kp SPACE    &mkp MCLK           &kp ENTER  &kp RALT
             >;
+            sensor-bindings = <&volume_encoder>, <&scroll_horizontal_encoder>;
         };
 
+        /* 3: TUNE (Botón 1 + 2 Izq: F1-F12, Bluetooth, RGB, Multimedia y Windows/LGUI) */
         layer_3 {
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
+&kp F1          &kp F2          &kp F3          &kp F4          &kp F5          &kp F6           &kp F7        &kp F8        &kp F9        &kp F10       &kp F11       &kp F12
+&rgb_ug RGB_TOG &rgb_ug RGB_HUI &rgb_ug RGB_EFF &rgb_ug RGB_BRI &rgb_ug RGB_BRD &bt BT_NXT       &kp C_MUTE    &kp C_VOL_DN  &kp C_VOL_UP  &kp LGUI      &none         &kp C_AC_SEARCH
+&bt BT_CLR      &bt BT_SEL 0    &bt BT_SEL 1    &bt BT_SEL 2    &bt BT_SEL 3    &bt BT_SEL 4     &kp C_PREV    &kp C_NEXT    &kp C_PP      &kp C_STOP    &none         &none
+                                                &kp LALT        &trans          &kp SPACE        &mkp MCLK     &kp ENTER     &kp RALT
             >;
+            sensor-bindings = <&scroll_vertical_encoder>, <&scroll_horizontal_encoder>;
         };
 
+        /* 4: GAMING (Pulgar Der 2 activa y desactiva esta capa al instante) */
         layer_4 {
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
+&kp ESC    &kp Q  &kp W  &kp E     &kp R     &kp T        &kp Y      &kp U      &kp I      &kp O    &kp P     &kp BSPC
+&kp TAB    &kp A  &kp S  &kp D     &kp F     &kp G        &kp H      &kp J      &kp K      &kp L    &kp RBKT  &kp RSHFT
+&kp LCTRL  &kp Z  &kp X  &kp C     &kp V     &kp B        &kp N      &kp M      &kp COMMA  &kp DOT  &kp FSLH  &kp MINUS
+                         &mo NUMP  &mo SYMB  &kp SPACE    &mkp MCLK  &kp ENTER  &tog GAMING
             >;
+            sensor-bindings = <&scroll_vertical_encoder>, <&scroll_horizontal_encoder>;
         };
-
-        layer_5 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        layer_6 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        layer_7 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        layer_8 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        layer_9 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        layer_10 {
-            bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans
-                        &trans  &trans  &trans    &trans  &trans  &trans
-            >;
-        };
-
-        /* layer_2 {
-            bindings = <
-&none  &none   &none    &none   &none         &none         &kp N1         &none         &none     &none  &none   &to 0
-&none  &none   &none    &none   &none         &none         &none         &none          &rgb_ug RGB_BRD &rgb_ug RGB_BRI  &rgb_ug RGB_EFF   &rgb_ug RGB_TOG
-&none  &none   &none    &none   &none         &none         &none         &mkp LCLK     &mkp RCLK  &none  &none   &none
-&none  &none   &none    &none   &bt BT_NXT  &bt BT_CLR    &none         &none         &none     &none  &none   &none
-                                   &none         &none         &none         &none         &none
-                                                 &none         &none         &none
-            >;
-       
-            
-        };
-
-       Mouse {
-            bindings = <
-&none        &none         &none         &none         &none      &none         &none       &none      &none         &none         &none         &none
-&none        &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 3  &none      &bt BT_CLR    &bt BT_CLR  &none      &bt BT_SEL 2  &bt BT_SEL 1  &bt BT_SEL 0  &none
-&none        &trans        &trans        &mkp MCLK     &trans     &none         &none       &trans     &mkp MCLK     &trans        &trans        &none
-&bootloader  &trans        &mkp RCLK     &mo 4         &mkp LCLK  &mo 5         &mo 5       &mkp LCLK  &mo 4         &mkp RCLK     &trans        &bootloader
-                                         &mo 5         &mkp LCLK  &mkp RCLK     &mkp RCLK   &mkp LCLK
-                                                       &none      &trans        &trans
-            >;
-
-            
-        };
-
-        layer_4 {
-            bindings = <
-&trans  &trans  &trans     &trans     &trans     &trans       &trans     &trans     &trans     &trans     &trans  &trans
-&trans  &trans  &trans     &trans     &trans     &trans       &trans     &trans     &trans     &trans     &trans  &trans
-&trans  &trans  &trans     &mkp MCLK  &trans     &trans       &trans     &trans     &mkp MCLK  &trans     &trans  &trans
-&trans  &trans  &mkp RCLK  &trans     &mkp LCLK  &trans       &trans     &mkp LCLK  &trans     &mkp RCLK  &trans  &trans
-                           &trans     &mkp LCLK  &mkp RCLK    &mkp RCLK  &mkp LCLK
-                                      &trans     &trans       &trans
-            >;
-                
-                
-               
-        };
-
-        layer_5 {
-            bindings = <
-&trans  &trans  &trans     &trans     &trans     &trans       &trans     &trans     &trans     &trans     &trans  &trans
-&trans  &trans  &trans     &trans     &trans     &trans       &trans     &trans     &trans     &trans     &trans  &trans
-&trans  &trans  &trans     &mkp MCLK  &trans     &trans       &trans     &trans     &mkp MCLK  &trans     &trans  &trans
-&trans  &trans  &mkp RCLK  &trans     &mkp LCLK  &trans       &trans     &mkp LCLK  &trans     &mkp RCLK  &trans  &trans
-                           &trans     &mkp LCLK  &mkp RCLK    &mkp RCLK  &mkp LCLK
-                                      &trans     &trans       &trans
-            >;
-                
-                
-        };*/
     };
 };
