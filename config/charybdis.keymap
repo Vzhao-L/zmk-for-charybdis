@@ -11,7 +11,7 @@
 
 /* Capas */
 #define BASE   0
-#define SYMB   1   /* Boton 2 Izq (mantener) o 1 toque en Boton 1 Izq (acentos + ñ) */
+#define SYMB   1   /* Boton 2 Izq (mantener) o 1 toque en Boton 1 Izq (acentos + ñ + Volumen) */
 #define NUMP   2   /* Boton 3 Der (solo mantener: numeros + clics U/I + WIN en B1 Izq) */
 #define TUNE   3   /* Boton 2 Izq + Boton 3 Der (F1-F12, BT, Windows shortcuts, Multimedia) */
 #define GAMING 4   /* 2 toques en Boton 1 Izq (Toggle Gaming + numeros derecha + clics + Volumen) */
@@ -48,11 +48,11 @@
 
 / {
     behaviors {
-        /* 1 toque: Capa 1 temporal (SYMB / acentos + ñ) | 2 toques: Toggle GAMING */
+        /* 1 toque: Capa 1 temporal (SYMB / acentos + ñ + Volumen) | 2 toques: Toggle GAMING */
         td_accent_gaming: td_accent_gaming {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
-            tapping-term-ms = <200>;
+            tapping-term-ms = <300>;
             bindings = <&sl SYMB>, <&tog GAMING>;
         };
     };
@@ -79,10 +79,11 @@
         tap-ms = <100>;
     };
 
+    /* Volumen corregido (sentido invertido respecto al anterior) */
     volume_encoder: volume_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
-        bindings = <&kp C_VOL_UP>, <&kp C_VOL_DN>;
+        bindings = <&kp C_VOL_DN>, <&kp C_VOL_UP>;
         tap-ms = <100>;
     };
 
@@ -90,7 +91,7 @@
         compatible = "zmk,keymap";
 
         /* 0: BASE
-         * Pulgar Izq (izq -> der): [1 toque: SYMB (acentos+ñ) / 2 toques: GAMING] [Capa 1: SYMB] [SPACE]
+         * Pulgar Izq (izq -> der): [1 toque: SYMB (acentos+ñ+Vol) / 2 toques: GAMING] [Capa 1: SYMB] [SPACE]
          * Pulgar Der (izq -> der): [Clic Rueda: MCLK] [ENTER] [Capa 2: NUMP (solo mantener)]
          */
         layer_0 {
@@ -103,7 +104,7 @@
             sensor-bindings = <&scroll_vertical_encoder>, <&scroll_vertical_encoder>;
         };
 
-        /* 1: SYMB (Simbolos + Acentos en M/, + ñ en N + PSCRN en Y + HOME en U + Flechas + Scroll Horizontal) */
+        /* 1: SYMB (Simbolos + Acentos en M/, + ñ en N + PSCRN en Y + HOME en U + Flechas + Rueda=Volumen) */
         layer_1 {
             bindings = <
 &kp DEL      &kp LS(N1)    &kp LS(EQUAL) &kp LS(N3)    &kp LS(N4)      &kp LS(N5)         &kp PSCRN  &kp HOME   &kp UP       &kp END      &kp LS(N0)    &kp BSPC
@@ -111,7 +112,7 @@
 &kp GRAVE    &kp LS(N6)    &kp EQUAL     &kp LS(MINUS) &kp NON_US_BSLH &kp LS(NON_US_BSLH) &kp SEMI  &kp LBKT   &kp RA(BSLH) &kp RA(GRAVE)&kp RA(RBKT)  &kp LS(GRAVE)
                                          &kp LALT      &trans          &kp SPACE          &mkp MCLK  &kp ENTER  &trans
             >;
-            sensor-bindings = <&scroll_horizontal_encoder>, <&scroll_horizontal_encoder>;
+            sensor-bindings = <&volume_encoder>, <&volume_encoder>;
         };
 
         /* 2: NUMP (Solo mantener Boton 3 Der: Numeros + Clics U=Primario / I=Secundario + WIN en B1 Izq) */
