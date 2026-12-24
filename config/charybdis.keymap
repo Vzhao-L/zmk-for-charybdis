@@ -11,10 +11,10 @@
 
 /* Capas */
 #define BASE   0
-#define SYMB   1   /* Boton 2 Izq (mantener) o 1 toque en Boton 3 Der (acentos) */
-#define NUMP   2   /* Boton 3 Der (mantener: numeros + clics U/I + WIN en B1 Izq) */
+#define SYMB   1   /* Boton 2 Izq (mantener) o 1 toque en Boton 1 Izq (acentos + ñ) */
+#define NUMP   2   /* Boton 3 Der (solo mantener: numeros + clics U/I + WIN en B1 Izq) */
 #define TUNE   3   /* Boton 2 Izq + Boton 3 Der (F1-F12, BT, Windows shortcuts, Multimedia) */
-#define GAMING 4   /* Boton 1 Izq (Toggle Gaming + numeros derecha + clics + Volumen) */
+#define GAMING 4   /* 2 toques en Boton 1 Izq (Toggle Gaming + numeros derecha + clics + Volumen) */
 
 &lt {
     tapping-term-ms = <200>;
@@ -48,13 +48,12 @@
 
 / {
     behaviors {
-        /* Mantener: Capa 2 (NUMP) | 1 toque: Capa 1 temporal (SYMB / acentos) */
-        mo_nump_sl_symb: mo_nump_sl_symb {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            flavor = "hold-preferred";
+        /* 1 toque: Capa 1 temporal (SYMB / acentos + ñ) | 2 toques: Toggle GAMING */
+        td_accent_gaming: td_accent_gaming {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
             tapping-term-ms = <200>;
-            bindings = <&mo>, <&sl>;
+            bindings = <&sl SYMB>, <&tog GAMING>;
         };
     };
 
@@ -91,31 +90,31 @@
         compatible = "zmk,keymap";
 
         /* 0: BASE
-         * Pulgar Izq (izq -> der): [Toggle GAMING] [Capa 1: SYMB] [SPACE]
-         * Pulgar Der (izq -> der): [Clic Rueda: MCLK] [ENTER] [Mantener: NUMP / 1 toque: SYMB]
+         * Pulgar Izq (izq -> der): [1 toque: SYMB (acentos+ñ) / 2 toques: GAMING] [Capa 1: SYMB] [SPACE]
+         * Pulgar Der (izq -> der): [Clic Rueda: MCLK] [ENTER] [Capa 2: NUMP (solo mantener)]
          */
         layer_0 {
             bindings = <
-&kp ESC       &kp Q  &kp W  &kp E        &kp R     &kp T        &kp Y      &kp U      &kp I                     &kp O    &kp P     &kp BSPC
-&mt LSHFT TAB &kp A  &kp S  &kp D        &kp F     &kp G        &kp H      &kp J      &kp K                     &kp L    &kp RBKT  &kp RSHFT
-&kp LCTRL     &kp Z  &kp X  &kp C        &kp V     &kp B        &kp N      &kp M      &kp COMMA                 &kp DOT  &kp FSLH  &kp MINUS
-                            &tog GAMING  &mo SYMB  &kp SPACE    &mkp MCLK  &kp ENTER  &mo_nump_sl_symb NUMP SYMB
+&kp ESC       &kp Q  &kp W  &kp E             &kp R     &kp T        &kp Y      &kp U      &kp I      &kp O    &kp P     &kp BSPC
+&mt LSHFT TAB &kp A  &kp S  &kp D             &kp F     &kp G        &kp H      &kp J      &kp K      &kp L    &kp RBKT  &kp RSHFT
+&kp LCTRL     &kp Z  &kp X  &kp C             &kp V     &kp B        &kp N      &kp M      &kp COMMA  &kp DOT  &kp FSLH  &kp MINUS
+                            &td_accent_gaming &mo SYMB  &kp SPACE    &mkp MCLK  &kp ENTER  &mo NUMP
             >;
             sensor-bindings = <&scroll_vertical_encoder>, <&scroll_vertical_encoder>;
         };
 
-        /* 1: SYMB (Simbolos + Acentos en M/, + HOME en U + Flechas + Scroll Horizontal) */
+        /* 1: SYMB (Simbolos + Acentos en M/, + ñ en N + PSCRN en Y + HOME en U + Flechas + Scroll Horizontal) */
         layer_1 {
             bindings = <
-&kp DEL      &kp LS(N1)    &kp LS(EQUAL) &kp LS(N3)    &kp LS(N4)      &kp LS(N5)         &none      &kp HOME   &kp UP       &kp END      &kp LS(N0)    &kp BSPC
+&kp DEL      &kp LS(N1)    &kp LS(EQUAL) &kp LS(N3)    &kp LS(N4)      &kp LS(N5)         &kp PSCRN  &kp HOME   &kp UP       &kp END      &kp LS(N0)    &kp BSPC
 &kp SQT      &kp BSLH      &kp LS(SQT)   &kp LS(BSLH)  &kp LS(N8)      &kp LS(N9)         &none      &kp LEFT   &kp DOWN     &kp RIGHT    &kp RA(MINUS) &kp LS(N7)
-&kp GRAVE    &kp LS(N6)    &kp EQUAL     &kp LS(MINUS) &kp NON_US_BSLH &kp LS(NON_US_BSLH) &kp PSCRN &kp LBKT   &kp RA(BSLH) &kp RA(GRAVE)&kp RA(RBKT)  &kp LS(GRAVE)
+&kp GRAVE    &kp LS(N6)    &kp EQUAL     &kp LS(MINUS) &kp NON_US_BSLH &kp LS(NON_US_BSLH) &kp SEMI  &kp LBKT   &kp RA(BSLH) &kp RA(GRAVE)&kp RA(RBKT)  &kp LS(GRAVE)
                                          &kp LALT      &trans          &kp SPACE          &mkp MCLK  &kp ENTER  &trans
             >;
             sensor-bindings = <&scroll_horizontal_encoder>, <&scroll_horizontal_encoder>;
         };
 
-        /* 2: NUMP (Mantener Boton 3 Der: Numeros + Clics U=Primario / I=Secundario + WIN en B1 Izq) */
+        /* 2: NUMP (Solo mantener Boton 3 Der: Numeros + Clics U=Primario / I=Secundario + WIN en B1 Izq) */
         layer_2 {
             bindings = <
 &kp FSLH      &kp RBKT     &kp N1  &kp N2  &kp N3  &kp COMMA    &kp LS(NON_US_BSLH) &mkp LCLK  &mkp RCLK  &kp END    &none  &kp BSPC
@@ -137,13 +136,13 @@
             sensor-bindings = <&scroll_vertical_encoder>, <&scroll_vertical_encoder>;
         };
 
-        /* 4: GAMING (Boton 1 Izq: numeros en derecha, ENTER=LCLK, N=RCLK, Rueda=Volumen) */
+        /* 4: GAMING (2 toques en Boton 1 Izq: numeros en derecha, ENTER=LCLK, N=RCLK, Rueda=Volumen) */
         layer_4 {
             bindings = <
-&kp ESC    &kp Q  &kp W  &kp E        &kp R     &kp T        &kp Y      &kp N1     &kp N2     &kp N3   &kp P     &kp BSPC
-&kp TAB    &kp A  &kp S  &kp D        &kp F     &kp G        &kp H      &kp N4     &kp N5     &kp N6   &kp RBKT  &kp RSHFT
-&kp LCTRL  &kp Z  &kp X  &kp C        &kp V     &kp B        &mkp RCLK  &kp N7     &kp N8     &kp N9   &kp FSLH  &kp N0
-                         &tog GAMING  &mo SYMB  &kp SPACE    &mkp MCLK  &mkp LCLK  &mo_nump_sl_symb NUMP SYMB
+&kp ESC    &kp Q  &kp W  &kp E             &kp R     &kp T        &kp Y      &kp N1     &kp N2     &kp N3   &kp P     &kp BSPC
+&kp TAB    &kp A  &kp S  &kp D             &kp F     &kp G        &kp H      &kp N4     &kp N5     &kp N6   &kp RBKT  &kp RSHFT
+&kp LCTRL  &kp Z  &kp X  &kp C             &kp V     &kp B        &mkp RCLK  &kp N7     &kp N8     &kp N9   &kp FSLH  &kp N0
+                         &td_accent_gaming &mo SYMB  &kp SPACE    &mkp MCLK  &mkp LCLK  &mo NUMP
             >;
             sensor-bindings = <&volume_encoder>, <&volume_encoder>;
         };
